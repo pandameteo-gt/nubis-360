@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nubis 360°</title>
+<meta name="claude:search" content="Vista de 360 grados de Nubis, un personaje de nube con lentes negros, bufanda y suéter azul, sobre una base. Gira sola y se puede arrastrar con el ratón o el dedo para verla desde cualquier lado. Es un visor de giro tipo producto, hecho solo con imágenes.">
+<meta name="description" content="Nubis en 360°: gíralo para verlo desde todos los ángulos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sky1:light-dark(#6fb8ee,#0c1a38);--sky2:light-dark(#d9f0ff,#23457d);--ink:light-dark(#0d2340,#eef5ff);--panel:light-dark(rgba(255,255,255,.72),rgba(8,18,40,.7));--acc:#1e5bc6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;background:linear-gradient(180deg,var(--sky1),var(--sky2));overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{text-align:center;padding:18px 16px 0}
+h1{font:800 clamp(34px,7vw,56px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0}
+header p{margin:4px 0 0;font-size:16px}
+</style>
+<header>
+  <h1>Nubis 360°</h1>
+  <p>Arrástralo para verlo desde cualquier lado</p>
+</header>
+
+<style>
+#escena{position:relative;display:grid;place-items:center;padding:8px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#escena.arr{cursor:grabbing}
+#vista{max-height:100%;max-width:min(100%,560px);aspect-ratio:4/5;width:auto;height:100%;object-fit:contain;filter:drop-shadow(0 18px 22px rgba(10,30,70,.28));pointer-events:none;-webkit-user-drag:none}
+#carga{position:absolute;inset:auto 0 50% 0;text-align:center;font-weight:700}
+#carga span{background:var(--panel);padding:10px 18px;border-radius:14px}
+.nube{position:absolute;border-radius:999px;background:rgba(255,255,255,.35);filter:blur(2px);pointer-events:none}
+</style>
+<main id="escena" aria-label="Nubis girando; arrastra para girarlo">
+  <div class="nube" style="width:180px;height:56px;top:12%;left:6%"></div>
+  <div class="nube" style="width:240px;height:70px;top:58%;right:4%"></div>
+  <img id="vista" src="frames/nubis_000.webp" alt="Nubis, nube con lentes, bufanda y suéter azul" draggable="false">
+  <div id="carga"><span id="cargatxt">Cargando vistas… 0 %</span></div>
+</main>
+
+<style>
+nav{display:flex;gap:10px;justify-content:center;align-items:center;padding:12px 16px 20px;flex-wrap:wrap}
+nav button{font:700 16px Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:14px;border:2px solid var(--acc);background:var(--panel);color:var(--ink);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--acc);color:#fff}
+nav button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+input[type=range]{width:min(260px,60vw);accent-color:var(--acc);height:44px}
+</style>
+<nav>
+  <button id="bGiro" aria-pressed="true">Girar</button>
+  <label><span class="sr" style="position:absolute;left:-9999px">Ángulo</span><input id="ang" type="range" min="0" max="71" value="0"></label>
+  <button id="bFrente">De frente</button>
+</nav>
+
+<script>
+{
+const N = 72, imgs = [], vista = document.getElementById("vista"), carga = document.getElementById("carga"), cargatxt = document.getElementById("cargatxt");
+const ang = document.getElementById("ang"), bGiro = document.getElementById("bGiro"), escena = document.getElementById("escena");
+let i = 0, listos = 0, girando = !matchMedia("(prefers-reduced-motion: reduce)").matches, ultimo = 0;
+bGiro.setAttribute("aria-pressed", String(girando));
+for (let k = 0; k < N; k++) {
+  const im = new Image(); im.decoding = "async";
+  im.onload = im.onerror = () => { listos++; cargatxt.textContent = `Cargando vistas… ${Math.round(listos / N * 100)} %`; if (listos === N) carga.remove(); };
+  im.src = `frames/nubis_${String(k).padStart(3, "0")}.webp`; imgs.push(im);
+}
+const mostrar = k => { i = ((k % N) + N) % N; vista.src = imgs[i].src; ang.value = i; };
+function bucle(t) { if (girando && listos === N && t - ultimo > 55) { mostrar(i + 1); ultimo = t; } requestAnimationFrame(bucle); }
+requestAnimationFrame(bucle);
+let x0 = null, i0 = 0;
+escena.addEventListener("pointerdown", e => { x0 = e.clientX; i0 = i; escena.classList.add("arr"); escena.setPointerCapture(e.pointerId); pausar(); });
+escena.addEventListener("pointermove", e => { if (x0 === null) return; const paso = Math.max(4, escena.clientWidth / N * 1.2); mostrar(i0 - Math.round((e.clientX - x0) / paso)); });
+const soltar = () => { x0 = null; escena.classList.remove("arr"); };
+escena.addEventListener("pointerup", soltar); escena.addEventListener("pointercancel", soltar);
+function pausar() { girando = false; bGiro.setAttribute("aria-pressed", "false"); }
+bGiro.addEventListener("click", () => { girando = !girando; bGiro.setAttribute("aria-pressed", String(girando)); });
+ang.addEventListener("input", () => { pausar(); mostrar(+ang.value); });
+document.getElementById("bFrente").addEventListener("click", () => { pausar(); mostrar(0); });
+addEventListener("keydown", e => { if (e.key === "ArrowLeft") { pausar(); mostrar(i - 1); } if (e.key === "ArrowRight") { pausar(); mostrar(i + 1); } });
+}
+</script>
+</body>
+</html>
